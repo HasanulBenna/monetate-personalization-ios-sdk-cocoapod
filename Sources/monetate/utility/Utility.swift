@@ -189,16 +189,15 @@ class DecimalNormalizer {
             return ""
         }
         
-        if abs(decimal) >= Decimal(1_000_000_000) {
-            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(value)")
-            return ""
-        }
-        
         let handler = NSDecimalNumberHandler(roundingMode: .plain, scale: 2,
                                             raiseOnExactness: false, raiseOnOverflow: false,
                                             raiseOnUnderflow: false, raiseOnDivideByZero: false)
         let rounded = NSDecimalNumber(decimal: decimal).rounding(accordingToBehavior: handler) as Decimal
         
+        if abs(rounded) >= Decimal(1_000_000_000) {
+            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(value)")
+            return ""
+        }
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.minimumFractionDigits = 2
@@ -216,14 +215,19 @@ class DecimalNormalizer {
     
     /// DECIMAL VALIDATION: Normalize Decimal value to 2 decimal places
     static func normalizeDecimal(_ decimal: Decimal) -> String {
-        if abs(decimal) >= Decimal(1_000_000_000) {
-            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(decimal)")
+        guard !decimal.isNaN, decimal >= 0 else {
+            Log.error("DECIMAL VALIDATION FAILED - Invalid Decimal value: \(decimal)")
             return ""
         }
+        
         let handler = NSDecimalNumberHandler(roundingMode: .plain, scale: 2,
                                             raiseOnExactness: false, raiseOnOverflow: false,
                                             raiseOnUnderflow: false, raiseOnDivideByZero: false)
         let rounded = NSDecimalNumber(decimal: decimal).rounding(accordingToBehavior: handler) as Decimal
+        if abs(rounded) >= Decimal(1_000_000_000) {
+            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(decimal)")
+            return ""
+        }
         
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")

@@ -33,7 +33,7 @@ public class Cart: Codable, MEvent {
             return nil
         }
         eventType = "monetate:context:Cart"
-        self.cartLines = cartLines
+        self.cartLines = lines
     }
     
     static func merge (first: [CartLine], second: [CartLine]) -> [CartLine] {
@@ -64,7 +64,7 @@ public class AddToCart: Codable, MEvent {
             return nil
         }
         eventType = "monetate:context:AddToCart"
-        self.cartLines = cartLines
+        self.cartLines = lines
     }
     static func merge (first: [CartLine], second: [CartLine]) -> [CartLine] {
         let merged = Array(Dictionary([first, second].joined().map { ($0.pid, $0)}, uniquingKeysWith: { $1 }).values)

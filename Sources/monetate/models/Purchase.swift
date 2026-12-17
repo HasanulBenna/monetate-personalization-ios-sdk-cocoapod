@@ -37,7 +37,7 @@ public class Purchase: Codable, MEvent {
         }
         eventType = "monetate:context:Purchase"
         self.purchaseId = purchaseId
-        self.purchaseLines = purchaseLines
+        self.purchaseLines = lines
     }
     
     static func merge (first: [PurchaseLine], second: [PurchaseLine]) -> [PurchaseLine] {
