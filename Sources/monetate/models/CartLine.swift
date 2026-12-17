@@ -9,7 +9,7 @@
 
 import Foundation
 
-/** Represents an item in a cart.  */
+/** Represents set of items in a cart.  */
 public class Cart: Codable, MEvent {
     
     public let eventType: String
@@ -17,7 +17,19 @@ public class Cart: Codable, MEvent {
     public var cartLines: [CartLine]?
     
     public init?(cartLines: [CartLine]?) {
-        guard let cartLines = cartLines else {
+        guard var lines = cartLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid CartLine: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:Cart"
@@ -36,7 +48,19 @@ public class AddToCart: Codable, MEvent {
     public let eventType: String
     public var cartLines: [CartLine]?
     public init?(cartLines: [CartLine]?) {
-        guard let cartLines = cartLines else {
+        guard var lines = cartLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid AddToCart line: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:AddToCart"
@@ -67,8 +91,16 @@ public struct CartLine: Codable, Equatable {
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = value
+        self.value = DecimalNormalizer.normalizeValue(value)
        // try! checkCartLineItem()
+    }
+    
+    public init(sku: String, pid: String, quantity: Int, currency: String, value: Decimal) {
+        self.sku = sku
+        self.pid = pid
+        self.quantity = quantity
+        self.currency = currency
+        self.value = DecimalNormalizer.normalizeDecimal(value)
     }
     
     public static func == (lhs: CartLine, rhs: CartLine) -> Bool {

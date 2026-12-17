@@ -20,7 +20,19 @@ public class Purchase: Codable, MEvent {
     public var purchaseLines: [PurchaseLine]?
     
     public init?(purchaseId: String?, purchaseLines: [PurchaseLine]?) {
-        guard let purchaseId = purchaseId, let purchaseLines = purchaseLines else {
+        guard let purchaseId = purchaseId, var lines = purchaseLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid PurchaseLine: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:Purchase"
@@ -61,8 +73,16 @@ public struct PurchaseLine: Codable {
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = value
+        self.value = DecimalNormalizer.normalizeValue(value)
        // try! checkPurchaseLineItem()
+    }
+    
+    public init(sku: String, pid: String, quantity: Int, currency: String, value: Decimal) {
+        self.sku = sku
+        self.pid = pid
+        self.quantity = quantity
+        self.currency = currency
+        self.value = DecimalNormalizer.normalizeDecimal(value)
     }
     
     func checkPurchaseLineItem () throws {

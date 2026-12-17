@@ -172,3 +172,71 @@ class Utility {
     }
 
 }
+
+class DecimalNormalizer {
+    
+    /// DECIMAL VALIDATION: Normalize string value to 2 decimal places
+    static func normalizeValue(_ value: String) -> String {
+        let pattern = "^\\d+(\\.\\d+)?$"
+        guard let regex = try? NSRegularExpression(pattern: pattern),
+              regex.firstMatch(in: value, range: NSRange(value.startIndex..<value.endIndex, in: value)) != nil else {
+            Log.error("DECIMAL VALIDATION FAILED - Invalid value format: \(value)")
+            return ""
+        }
+        
+        guard let decimal = Decimal(string: value) else {
+            Log.error("DECIMAL VALIDATION FAILED - Failed to parse decimal: \(value)")
+            return ""
+        }
+        
+        if abs(decimal) >= Decimal(1_000_000_000) {
+            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(value)")
+            return ""
+        }
+        
+        let handler = NSDecimalNumberHandler(roundingMode: .plain, scale: 2,
+                                            raiseOnExactness: false, raiseOnOverflow: false,
+                                            raiseOnUnderflow: false, raiseOnDivideByZero: false)
+        let rounded = NSDecimalNumber(decimal: decimal).rounding(accordingToBehavior: handler) as Decimal
+        
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        formatter.usesGroupingSeparator = false
+        formatter.numberStyle = .decimal
+        
+        guard let formatted = formatter.string(from: NSDecimalNumber(decimal: rounded)) else {
+            Log.error("DECIMAL VALIDATION FAILED - Failed to format normalized value")
+            return ""
+        }
+        
+        return formatted
+    }
+    
+    /// DECIMAL VALIDATION: Normalize Decimal value to 2 decimal places
+    static func normalizeDecimal(_ decimal: Decimal) -> String {
+        if abs(decimal) >= Decimal(1_000_000_000) {
+            Log.error("DECIMAL VALIDATION FAILED - Value exceeds 9 integer digits: \(decimal)")
+            return ""
+        }
+        let handler = NSDecimalNumberHandler(roundingMode: .plain, scale: 2,
+                                            raiseOnExactness: false, raiseOnOverflow: false,
+                                            raiseOnUnderflow: false, raiseOnDivideByZero: false)
+        let rounded = NSDecimalNumber(decimal: decimal).rounding(accordingToBehavior: handler) as Decimal
+        
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.minimumFractionDigits = 2
+        formatter.maximumFractionDigits = 2
+        formatter.usesGroupingSeparator = false
+        formatter.numberStyle = .decimal
+        
+        guard let formatted = formatter.string(from: NSDecimalNumber(decimal: rounded)) else {
+            Log.error("DECIMAL VALIDATION FAILED - Failed to format normalized value: \(decimal)")
+            return ""
+        }
+        
+        return formatted
+    }
+}
