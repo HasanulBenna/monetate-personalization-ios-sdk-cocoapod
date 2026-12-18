@@ -66,14 +66,24 @@ public struct PurchaseLine: Codable {
     /** The currency of the purchase value. */
     public var currency: String
     /** The total value of the items. */
-    public var value: String
+    public var value: String {
+        get { _value }
+        set { _value = DecimalNormalizer.normalizeValue(newValue) }
+    }
+    
+    private var _value: String
+    
+    enum CodingKeys: String, CodingKey {
+           case _value = "value"
+           case sku, pid, quantity, currency
+       }
     
     public init(sku: String, pid: String, quantity: Int, currency: String, value: String) {
         self.sku = sku
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = DecimalNormalizer.normalizeValue(value)
+        self._value = DecimalNormalizer.normalizeValue(value)
        // try! checkPurchaseLineItem()
     }
     
@@ -82,7 +92,7 @@ public struct PurchaseLine: Codable {
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = DecimalNormalizer.normalizeDecimal(value)
+        self._value = DecimalNormalizer.normalizeDecimal(value)
     }
     
     func checkPurchaseLineItem () throws {
