@@ -20,12 +20,24 @@ public class Purchase: Codable, MEvent {
     public var purchaseLines: [PurchaseLine]?
     
     public init?(purchaseId: String?, purchaseLines: [PurchaseLine]?) {
-        guard let purchaseId = purchaseId, let purchaseLines = purchaseLines else {
+        guard let purchaseId = purchaseId, var lines = purchaseLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid PurchaseLine: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:Purchase"
         self.purchaseId = purchaseId
-        self.purchaseLines = purchaseLines
+        self.purchaseLines = lines
     }
     
     static func merge (first: [PurchaseLine], second: [PurchaseLine]) -> [PurchaseLine] {
@@ -54,15 +66,33 @@ public struct PurchaseLine: Codable {
     /** The currency of the purchase value. */
     public var currency: String
     /** The total value of the items. */
-    public var value: String
+    public var value: String {
+        get { _value }
+        set { _value = DecimalNormalizer.normalizeValue(newValue) }
+    }
+    
+    private var _value: String
+    
+    enum CodingKeys: String, CodingKey {
+           case _value = "value"
+           case sku, pid, quantity, currency
+       }
     
     public init(sku: String, pid: String, quantity: Int, currency: String, value: String) {
         self.sku = sku
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = value
+        self._value = DecimalNormalizer.normalizeValue(value)
        // try! checkPurchaseLineItem()
+    }
+    
+    public init(sku: String, pid: String, quantity: Int, currency: String, value: Decimal) {
+        self.sku = sku
+        self.pid = pid
+        self.quantity = quantity
+        self.currency = currency
+        self._value = DecimalNormalizer.normalizeDecimal(value)
     }
     
     func checkPurchaseLineItem () throws {

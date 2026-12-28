@@ -9,7 +9,7 @@
 
 import Foundation
 
-/** Represents an item in a cart.  */
+/** Represents set of items in a cart.  */
 public class Cart: Codable, MEvent {
     
     public let eventType: String
@@ -17,11 +17,23 @@ public class Cart: Codable, MEvent {
     public var cartLines: [CartLine]?
     
     public init?(cartLines: [CartLine]?) {
-        guard let cartLines = cartLines else {
+        guard var lines = cartLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid CartLine: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:Cart"
-        self.cartLines = cartLines
+        self.cartLines = lines
     }
     
     static func merge (first: [CartLine], second: [CartLine]) -> [CartLine] {
@@ -36,11 +48,23 @@ public class AddToCart: Codable, MEvent {
     public let eventType: String
     public var cartLines: [CartLine]?
     public init?(cartLines: [CartLine]?) {
-        guard let cartLines = cartLines else {
+        guard var lines = cartLines, !lines.isEmpty else {
+            return nil
+        }
+        
+        lines = lines.filter { line in
+            if line.value.isEmpty {
+                Log.error("DECIMAL VALIDATION FAILED - Dropping invalid AddToCart line: sku=\(line.sku), pid=\(line.pid), original_value=INVALID")
+                return false
+            }
+            return true
+        }
+        
+        guard !lines.isEmpty else {
             return nil
         }
         eventType = "monetate:context:AddToCart"
-        self.cartLines = cartLines
+        self.cartLines = lines
     }
     static func merge (first: [CartLine], second: [CartLine]) -> [CartLine] {
         let merged = Array(Dictionary([first, second].joined().map { ($0.pid, $0)}, uniquingKeysWith: { $1 }).values)
@@ -60,15 +84,33 @@ public struct CartLine: Codable, Equatable {
     /** The currency of the item value. */
     public var currency: String
     /** The total value of the items. */
-    public var value: String
+    public var value: String {
+        get { _value }
+        set { _value = DecimalNormalizer.normalizeValue(newValue) }
+    }
     
+    private var _value: String
+    
+    enum CodingKeys: String, CodingKey {
+           case _value = "value"
+           case sku, pid, quantity, currency
+       }
+        
     public init(sku: String, pid: String, quantity: Int, currency: String, value: String) {
         self.sku = sku
         self.pid = pid
         self.quantity = quantity
         self.currency = currency
-        self.value = value
+        self._value = DecimalNormalizer.normalizeValue(value)
        // try! checkCartLineItem()
+    }
+    
+    public init(sku: String, pid: String, quantity: Int, currency: String, value: Decimal) {
+        self.sku = sku
+        self.pid = pid
+        self.quantity = quantity
+        self.currency = currency
+        self._value = DecimalNormalizer.normalizeDecimal(value)
     }
     
     public static func == (lhs: CartLine, rhs: CartLine) -> Bool {
